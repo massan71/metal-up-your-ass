@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from functools import lru_cache
 from typing import Any, Final
 
 # words that make a radio-browser.info tag count as rock or metal
@@ -38,6 +39,8 @@ SUBGENRES: Final[dict[str, tuple[str, tuple[str, ...]]]] = {
     "indie": ("Indie Rock", ("indie rock",)),
     "grind": ("Grindcore & Extreme", ("grindcore", "grind", "extreme metal")),
 }  # fmt: skip
+
+_SUBGENRE_TAGS: Final = {sid: frozenset(tags) for sid, (_, tags) in SUBGENRES.items()}
 
 # moods: id -> subgenre ids (the names are texts of strings.json: media.folder.mood_<id>)
 MOODS: Final[dict[str, tuple[str, ...]]] = {
@@ -85,6 +88,7 @@ ARTISTS: Final = (
 _AMBIGUOUS: Final = {"dio", "kiss", "europe", "ghost", "tool", "muse", "queen", "rush", "rainbow"}
 
 
+@lru_cache(maxsize=16384)
 def normalize(text: str) -> str:
     """Lowercase, strip accents and punctuation: 'Mötley Crüe!' -> 'motley crue'."""
     text = unicodedata.normalize("NFKD", text)
@@ -113,15 +117,21 @@ def is_rock_metal(tags: str | None) -> bool:
     return hits >= 3 or (hits >= 1 and hits / len(tag_list) >= 0.25)
 
 
-def split_tags(tags: str | None) -> set[str]:
+@lru_cache(maxsize=16384)
+def split_tags(tags: str | None) -> frozenset[str]:
     """Return a station's tags as a set of lowercase strings."""
-    return {t.strip().lower() for t in (tags or "").split(",") if t.strip()}
+    return frozenset(t.strip().lower() for t in (tags or "").split(",") if t.strip())
 
 
-def subgenres_of(tags: str | None) -> set[str]:
+@lru_cache(maxsize=16384)
+def subgenres_of(tags: str | None) -> frozenset[str]:
     """Return the subgenre ids whose tags a station carries."""
     station_tags = split_tags(tags)
-    return {sid for sid, (_, sub_tags) in SUBGENRES.items() if station_tags & set(sub_tags)}
+    return frozenset(sid for sid, sub_tags in _SUBGENRE_TAGS.items() if station_tags & sub_tags)
+
+
+# stations whose artist a matcher remembers; the pool holds a few thousand
+MATCH_MEMO_SIZE: Final = 20000
 
 
 class ArtistMatcher:
@@ -137,19 +147,46 @@ class ArtistMatcher:
         self.library = {normalize(a) for a in extra_artists or []}
         self._names = names
         # longest names first, so 'iron maiden' wins over 'maiden'
-        self._ordered = sorted(names, key=len, reverse=True)
+        self._order = {key: i for i, key in enumerate(sorted(names, key=len, reverse=True))}
+        self._max_words = max((key.count(" ") + 1 for key in names), default=0)
+        self._memo: dict[tuple[str, str | None], str | None] = {}
 
     def match(self, station_name: str, tags: str | None) -> str | None:
         """Return the artist this station is dedicated to, or None."""
-        name = f" {normalize(station_name)} "
-        for key in self._ordered:
-            if f" {key} " not in name:
-                continue
+        memo_key = (station_name, tags)
+        if memo_key in self._memo:
+            return self._memo[memo_key]
+        result = self._match(station_name, tags)
+        if len(self._memo) < MATCH_MEMO_SIZE:
+            self._memo[memo_key] = result
+        return result
+
+    def warm(self, stations: list[dict[str, Any]]) -> None:
+        """Match every station once, so later lookups are only a dictionary read."""
+        for station in stations:
+            self.match(station.get("name") or "", station.get("tags"))
+
+    def _match(self, station_name: str, tags: str | None) -> str | None:
+        # normalized names are words joined by single spaces: an artist is in the name when
+        # a run of its words is, so a lookup per run replaces a scan of every artist
+        words = normalize(station_name).split()
+        name = f" {' '.join(words)} "
+        found = {
+            key
+            for start in range(len(words))
+            for end in range(start + 1, min(len(words), start + self._max_words) + 1)
+            if (key := " ".join(words[start:end])) in self._names
+        }
+        for key in sorted(found, key=self._order.__getitem__):
             if key in _AMBIGUOUS and not self._clearly_artist(key, name, tags):
                 continue
             return self._names[key]
         # no artist in the name: trust the tags only when they name exactly one artist
-        tag_hits = {normalize(t) for t in split_tags(tags)} & set(self._names) - _AMBIGUOUS
+        tag_hits = {
+            key
+            for t in split_tags(tags)
+            if (key := normalize(t)) in self._names and key not in _AMBIGUOUS
+        }
         if len(tag_hits) == 1:
             return self._names[tag_hits.pop()]
         return None

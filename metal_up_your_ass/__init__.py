@@ -125,7 +125,7 @@ FALLBACK_SERVERS: Final = (
 )
 API_TIMEOUT: Final = aiohttp.ClientTimeout(total=15)
 API_RATE: Final = 5  # requests per second to radio-browser.info, a free volunteer service
-PROBE_PARALLEL: Final = 24
+PROBE_PARALLEL: Final = 12  # each probe resolves a new host; more at once holds the loop in DNS
 PROBE_OK_TTL: Final = 6 * 3600  # a working stream is trusted for 6 hours
 PROBE_FAIL_TTL: Final = 45 * 60  # a dead one is tried again after 45 minutes
 POOL_TTL: Final = 12 * 3600
@@ -203,6 +203,8 @@ class MetalUpYourAssProvider(MusicProvider):
     _stations: dict[str, dict[str, Any]]
     _pool: list[dict[str, Any]] | None
     _pool_time: float
+    _pool_lock: asyncio.Lock
+    _networks: dict[str, tuple[str, list[dict[str, Any]]]]
     _matcher: ArtistMatcher | None
     _matcher_time: float
     _heard: deque[dict[str, Any]]
@@ -355,6 +357,8 @@ class MetalUpYourAssProvider(MusicProvider):
         self._stations = {}
         self._pool = None
         self._pool_time = 0.0
+        self._pool_lock = asyncio.Lock()
+        self._networks = {}
         self._matcher = None
         self._matcher_time = 0.0
         self._last_titles = {}
@@ -891,7 +895,7 @@ class MetalUpYourAssProvider(MusicProvider):
 
     async def _network_folders(self, here: str) -> list[BrowseFolder]:
         """List the networks that have channels on air: three of each are checked."""
-        networks = group_networks(await self._get_pool())
+        networks = await self._get_networks()
         ordered = sorted(networks.items(), key=lambda kv: -len(kv[1][1]))
 
         async def alive(members: list[dict[str, Any]]) -> bool:
@@ -912,7 +916,7 @@ class MetalUpYourAssProvider(MusicProvider):
         ]
 
     async def _network_channels(self, network_id: str) -> list[Radio]:
-        networks = group_networks(await self._get_pool())
+        networks = await self._get_networks()
         if network_id not in networks:
             return []
         members = networks[network_id][1]
@@ -1099,20 +1103,37 @@ class MetalUpYourAssProvider(MusicProvider):
         """Return the rock and metal stations the views are built from, refreshed twice a day."""
         if self._pool is not None and time.time() - self._pool_time < POOL_TTL:
             return self._pool
-        pool = await self._cache_get("pool")
-        if pool is None:
-            raw: list[dict[str, Any]] = []
-            for tag in BASE_TAGS:
-                raw += await self._api_stations(
-                    tag=tag, order="clickcount", reverse="true", limit=POOL_PER_TAG
-                )
-            pool = [s for s in self._dedupe(raw) if is_rock_metal(s.get("tags"))]
-            await self._cache_set("pool", pool, POOL_TTL)
-        pool = cast("list[dict[str, Any]]", pool)
-        self._pool, self._pool_time = pool, time.time()
-        for station in pool:
-            self._stations.setdefault(station["stationuuid"], station)
-        return pool
+        async with self._pool_lock:  # callers that arrive meanwhile wait for one load
+            if self._pool is not None and time.time() - self._pool_time < POOL_TTL:
+                return self._pool
+            pool = await self._cache_get("pool")
+            if pool is None:
+                raw: list[dict[str, Any]] = []
+                for tag in BASE_TAGS:
+                    raw += await self._api_stations(
+                        tag=tag, order="clickcount", reverse="true", limit=POOL_PER_TAG
+                    )
+                pool = await asyncio.to_thread(self._rock_metal_only, raw)
+                await self._cache_set("pool", pool, POOL_TTL)
+            pool = cast("list[dict[str, Any]]", pool)
+            # the work over the whole pool runs in a thread, away from the event loop
+            self._networks = await asyncio.to_thread(group_networks, pool)
+            if self._matcher is not None:
+                await asyncio.to_thread(self._matcher.warm, pool)
+            self._pool, self._pool_time = pool, time.time()
+            for station in pool:
+                self._stations.setdefault(station["stationuuid"], station)
+            return pool
+
+    @classmethod
+    def _rock_metal_only(cls, stations: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Return the stations once each, only those whose tags are rock or metal."""
+        return [s for s in cls._dedupe(stations) if is_rock_metal(s.get("tags"))]
+
+    async def _get_networks(self) -> dict[str, tuple[str, list[dict[str, Any]]]]:
+        """Return the broadcaster networks of the pool, grouped when the pool loads."""
+        await self._get_pool()
+        return self._networks
 
     async def _get_matcher(self, force: bool = False) -> ArtistMatcher:
         """Artist recognizer with the user's library artists, refreshed every 6 hours."""
@@ -1126,8 +1147,16 @@ class MetalUpYourAssProvider(MusicProvider):
                     break
         except MusicAssistantError as err:
             self.logger.debug("Library artists unavailable: %s", err)
-        self._matcher, self._matcher_time = ArtistMatcher(names), time.time()
+        self._matcher = await asyncio.to_thread(self._build_matcher, names, self._pool or [])
+        self._matcher_time = time.time()
         return self._matcher
+
+    @staticmethod
+    def _build_matcher(names: list[str], pool: list[dict[str, Any]]) -> ArtistMatcher:
+        """Build the artist recognizer and match the pool with it (runs in a thread)."""
+        matcher = ArtistMatcher(names)
+        matcher.warm(pool)
+        return matcher
 
     async def _station(self, uuid: str) -> dict[str, Any]:
         if station := self._stations.get(uuid):
