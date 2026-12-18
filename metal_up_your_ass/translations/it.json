@@ -1,0 +1,185 @@
+{
+  "config_entries": {
+    "home_country": {
+      "label": "Il tuo paese (codice ISO: IT, US, DE...)"
+    },
+    "latitude": {
+      "label": "Latitudine (per 'Vicino a te')",
+      "description": "Per esempio 45.46 per Milano. Vuoto: la cartella non appare."
+    },
+    "longitude": {
+      "label": "Longitudine (per 'Vicino a te')"
+    },
+    "radius_km": {
+      "label": "Raggio di 'Vicino a te' (km)"
+    },
+    "min_bitrate": {
+      "label": "Bitrate minimo (kbps, 0 = nessun limite)"
+    },
+    "codecs": {
+      "label": "Formati audio ammessi"
+    },
+    "list_size": {
+      "label": "Stazioni verificate per lista",
+      "description": "Più sono, più tempo serve alla prima apertura di una lista."
+    },
+    "save_discoveries": {
+      "label": "Salva i brani sentiti in onda in una playlist",
+      "description": "Il brano viene cercato sui tuoi altri provider (Spotify, Tidal, file locali...) e aggiunto alla playlist."
+    },
+    "discoveries_playlist": {
+      "label": "Nome della playlist dei brani sentiti in onda"
+    },
+    "keep_music_going": {
+      "label": "Non fermare la musica",
+      "description": "Mette in coda stazioni simili e verificate: se quella in ascolto cade, o premi avanti, parte la successiva."
+    },
+    "sync_artist_radios": {
+      "label": "Aggiungi alla libreria le radio dei tuoi artisti",
+      "description": "Le radio dedicate agli artisti della tua libreria Music Assistant compaiono tra le tue radio."
+    },
+    "on_air_scan": {
+      "label": "Controlla cosa va in onda ogni 10 minuti",
+      "description": "Per 'I tuoi artisti in onda ora': apre per un istante i flussi delle 200 stazioni più ascoltate per leggere il titolo del brano."
+    }
+  },
+  "media": {
+    "folder": {
+      "on_air": {
+        "name": "📡 I tuoi artisti in onda ora"
+      },
+      "artists": {
+        "name": "🤘 Radio di artisti"
+      },
+      "networks": {
+        "name": "📻 Network"
+      },
+      "world_tour": {
+        "name": "🌍 Giro del mondo"
+      },
+      "subgenres": {
+        "name": "🎸 Sottogeneri"
+      },
+      "moods": {
+        "name": "🔥 Umore"
+      },
+      "similar": {
+        "name": "🧬 Simili all'ultima ascoltata"
+      },
+      "near_me": {
+        "name": "📍 Vicino a te"
+      },
+      "my_country": {
+        "name": "🏠 Il mio paese ({0})"
+      },
+      "countries": {
+        "name": "🗺️ Per paese"
+      },
+      "most_played": {
+        "name": "🏆 Le più ascoltate"
+      },
+      "top_voted": {
+        "name": "⭐ Le più votate"
+      },
+      "trending": {
+        "name": "📈 In tendenza"
+      },
+      "played_now": {
+        "name": "👂 Ascoltate adesso nel mondo"
+      },
+      "high_quality": {
+        "name": "💎 Alta qualità"
+      },
+      "heard": {
+        "name": "🎵 Sentiti in onda"
+      },
+      "mood_fired_up": {
+        "name": "Carica"
+      },
+      "now_fired_up": {
+        "name": "🕒 Adesso: carica"
+      },
+      "mood_rage": {
+        "name": "Rabbia"
+      },
+      "now_rage": {
+        "name": "🕒 Adesso: rabbia"
+      },
+      "mood_epic": {
+        "name": "Epico"
+      },
+      "now_epic": {
+        "name": "🕒 Adesso: epico"
+      },
+      "mood_dark": {
+        "name": "Oscuro"
+      },
+      "now_dark": {
+        "name": "🕒 Adesso: oscuro"
+      },
+      "mood_nostalgia": {
+        "name": "Nostalgia"
+      },
+      "now_nostalgia": {
+        "name": "🕒 Adesso: nostalgia"
+      },
+      "mood_chill": {
+        "name": "Relax"
+      },
+      "now_chill": {
+        "name": "🕒 Adesso: relax"
+      },
+      "mood_workout": {
+        "name": "Palestra"
+      },
+      "now_workout": {
+        "name": "🕒 Adesso: palestra"
+      },
+      "network": {
+        "name": "{0} ({1} canali)"
+      }
+    },
+    "recommendations": {
+      "on_air": {
+        "name": "I tuoi artisti in onda ora"
+      },
+      "similar": {
+        "name": "Simili all'ultima ascoltata"
+      },
+      "artists": {
+        "name": "Radio di artisti"
+      },
+      "world_tour": {
+        "name": "Giro del mondo rock & metal"
+      },
+      "trending": {
+        "name": "In tendenza"
+      },
+      "now_fired_up": {
+        "name": "Adesso: carica"
+      },
+      "now_rage": {
+        "name": "Adesso: rabbia"
+      },
+      "now_epic": {
+        "name": "Adesso: epico"
+      },
+      "now_dark": {
+        "name": "Adesso: oscuro"
+      },
+      "now_nostalgia": {
+        "name": "Adesso: nostalgia"
+      },
+      "now_chill": {
+        "name": "Adesso: relax"
+      },
+      "now_workout": {
+        "name": "Adesso: palestra"
+      }
+    }
+  },
+  "manifest": {
+    "name": "Metal Up Your Ass",
+    "description": "Radio rock e metal da tutto il mondo, da radio-browser.info: ogni flusso viene verificato prima di mostrarlo o suonarlo. Evidenzia le radio di artisti e raggruppa i network. A scelta legge ogni 10 minuti i titoli dei brani delle stazioni più ascoltate per mostrarti i tuoi artisti in onda, salva in una playlist i brani che senti se i tuoi altri provider li hanno, e mette in coda stazioni simili perché la musica non si fermi."
+  }
+}

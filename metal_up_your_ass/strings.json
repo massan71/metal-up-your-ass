@@ -1,0 +1,185 @@
+{
+  "config_entries": {
+    "home_country": {
+      "label": "Your country (ISO code: IT, US, DE...)"
+    },
+    "latitude": {
+      "label": "Latitude (for 'Near you')",
+      "description": "For example 45.46 for Milan. Empty: the folder is hidden."
+    },
+    "longitude": {
+      "label": "Longitude (for 'Near you')"
+    },
+    "radius_km": {
+      "label": "Radius of 'Near you' (km)"
+    },
+    "min_bitrate": {
+      "label": "Minimum bitrate (kbps, 0 = no limit)"
+    },
+    "codecs": {
+      "label": "Allowed audio formats"
+    },
+    "list_size": {
+      "label": "Verified stations per list",
+      "description": "The more, the longer a list takes to open the first time."
+    },
+    "save_discoveries": {
+      "label": "Save the songs heard on air to a playlist",
+      "description": "The song is looked up on your other music sources (Spotify, Tidal, local files...) and added to the playlist."
+    },
+    "discoveries_playlist": {
+      "label": "Name of the playlist of songs heard on air"
+    },
+    "keep_music_going": {
+      "label": "Keep the music going",
+      "description": "Queues similar verified stations: when the one playing drops, or you skip, the next one starts."
+    },
+    "sync_artist_radios": {
+      "label": "Add the radios of your artists to the library",
+      "description": "Stations dedicated to the artists in your Music Assistant library appear among your radios."
+    },
+    "on_air_scan": {
+      "label": "Check what is on air every 10 minutes",
+      "description": "For 'Your artists on air now': opens the streams of the 200 most played stations for a moment to read their song title."
+    }
+  },
+  "media": {
+    "folder": {
+      "on_air": {
+        "name": "📡 Your artists on air now"
+      },
+      "artists": {
+        "name": "🤘 Artist radios"
+      },
+      "networks": {
+        "name": "📻 Networks"
+      },
+      "world_tour": {
+        "name": "🌍 World tour"
+      },
+      "subgenres": {
+        "name": "🎸 Subgenres"
+      },
+      "moods": {
+        "name": "🔥 Moods"
+      },
+      "similar": {
+        "name": "🧬 Like the last one you played"
+      },
+      "near_me": {
+        "name": "📍 Near you"
+      },
+      "my_country": {
+        "name": "🏠 My country ({0})"
+      },
+      "countries": {
+        "name": "🗺️ By country"
+      },
+      "most_played": {
+        "name": "🏆 Most played"
+      },
+      "top_voted": {
+        "name": "⭐ Top voted"
+      },
+      "trending": {
+        "name": "📈 Trending"
+      },
+      "played_now": {
+        "name": "👂 Played right now around the world"
+      },
+      "high_quality": {
+        "name": "💎 High quality"
+      },
+      "heard": {
+        "name": "🎵 Heard on air"
+      },
+      "mood_fired_up": {
+        "name": "Fired up"
+      },
+      "now_fired_up": {
+        "name": "🕒 Right now: fired up"
+      },
+      "mood_rage": {
+        "name": "Rage"
+      },
+      "now_rage": {
+        "name": "🕒 Right now: rage"
+      },
+      "mood_epic": {
+        "name": "Epic"
+      },
+      "now_epic": {
+        "name": "🕒 Right now: epic"
+      },
+      "mood_dark": {
+        "name": "Dark"
+      },
+      "now_dark": {
+        "name": "🕒 Right now: dark"
+      },
+      "mood_nostalgia": {
+        "name": "Nostalgia"
+      },
+      "now_nostalgia": {
+        "name": "🕒 Right now: nostalgia"
+      },
+      "mood_chill": {
+        "name": "Chill"
+      },
+      "now_chill": {
+        "name": "🕒 Right now: chill"
+      },
+      "mood_workout": {
+        "name": "Workout"
+      },
+      "now_workout": {
+        "name": "🕒 Right now: workout"
+      },
+      "network": {
+        "name": "{0} ({1} channels)"
+      }
+    },
+    "recommendations": {
+      "on_air": {
+        "name": "Your artists on air now"
+      },
+      "similar": {
+        "name": "Like the last one you played"
+      },
+      "artists": {
+        "name": "Artist radios"
+      },
+      "world_tour": {
+        "name": "Rock & metal world tour"
+      },
+      "trending": {
+        "name": "Trending"
+      },
+      "now_fired_up": {
+        "name": "Right now: fired up"
+      },
+      "now_rage": {
+        "name": "Right now: rage"
+      },
+      "now_epic": {
+        "name": "Right now: epic"
+      },
+      "now_dark": {
+        "name": "Right now: dark"
+      },
+      "now_nostalgia": {
+        "name": "Right now: nostalgia"
+      },
+      "now_chill": {
+        "name": "Right now: chill"
+      },
+      "now_workout": {
+        "name": "Right now: workout"
+      }
+    }
+  },
+  "manifest": {
+    "name": "Metal Up Your Ass",
+    "description": "Rock and metal radio from all over the world, from radio-browser.info: every stream is checked before it is shown or played. Highlights artist radios and groups broadcaster networks. Optionally it reads the song titles of the most played stations every 10 minutes to show your artists on air, saves the songs you hear to a playlist when your other music sources have them, and queues similar stations so the music never stops."
+  }
+}
