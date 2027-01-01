@@ -128,6 +128,7 @@ API_RATE: Final = 5  # requests per second to radio-browser.info, a free volunte
 PROBE_PARALLEL: Final = 12  # each probe resolves a new host; more at once holds the loop in DNS
 PROBE_OK_TTL: Final = 6 * 3600  # a working stream is trusted for 6 hours
 PROBE_FAIL_TTL: Final = 45 * 60  # a dead one is tried again after 45 minutes
+SCAN_FAIL_MAX: Final = 24 * 3600  # the on-air scan waits longer after each failure, up to a day
 POOL_TTL: Final = 12 * 3600
 POOL_PER_TAG: Final = 1500
 ON_AIR_INTERVAL: Final = 10 * 60
@@ -318,7 +319,7 @@ class MetalUpYourAssProvider(MusicProvider):
             ConfigEntry(
                 key=CONF_ON_AIR_SCAN,
                 type=ConfigEntryType.BOOLEAN,
-                default_value=True,
+                default_value=False,
                 required=False,
                 label="Check what is on air every 10 minutes",
                 description="For 'Your artists on air now': opens the streams of the "
@@ -373,7 +374,7 @@ class MetalUpYourAssProvider(MusicProvider):
 
     async def loaded_in_mass(self) -> None:
         """Start the on-air scanner."""
-        if self._cfg(CONF_ON_AIR_SCAN, True):
+        if self._cfg(CONF_ON_AIR_SCAN, False):
             self._background = asyncio.create_task(self._on_air_loop())
 
     async def unload(self, is_removed: bool = False) -> None:
@@ -492,7 +493,7 @@ class MetalUpYourAssProvider(MusicProvider):
         if fid == "my_country":
             return bool(self._country)
         if fid == "on_air":
-            return bool(self._cfg(CONF_ON_AIR_SCAN, True))
+            return bool(self._cfg(CONF_ON_AIR_SCAN, False))
         return True
 
     def _root_folder(self, base: str, fid: str, name: str) -> BrowseFolder:
@@ -797,14 +798,27 @@ class MetalUpYourAssProvider(MusicProvider):
         """Probe the most played stations, round after round."""
         while True:
             try:
-                pool = await self._get_pool()
-                top = sorted(pool, key=lambda s: s.get("clickcount") or 0, reverse=True)
-                await asyncio.gather(*(self._probe(s, fresh=True) for s in top[:ON_AIR_STATIONS]))
+                await self._on_air_round()
             except asyncio.CancelledError:
                 raise
             except Exception as err:  # noqa: BLE001 - the loop must survive any one bad round
                 self.logger.debug("On-air scan failed: %s", err)
             await asyncio.sleep(ON_AIR_INTERVAL)
+
+    async def _on_air_round(self) -> None:
+        """Probe the most played stations once, leaving alone those that keep failing."""
+        pool = await self._get_pool()
+        top = sorted(pool, key=lambda s: s.get("clickcount") or 0, reverse=True)
+        due = [s for s in top[:ON_AIR_STATIONS] if await self._scan_due(s["stationuuid"])]
+        await asyncio.gather(*(self._probe(s, fresh=True) for s in due))
+
+    async def _scan_due(self, uuid: str) -> bool:
+        """Return False while a station that failed has to wait for its next on-air check."""
+        last = await self._last_probe(uuid)
+        if last is None or last.ok:
+            return True
+        wait = min(PROBE_FAIL_TTL << min(max(last.failures - 1, 0), 10), SCAN_FAIL_MAX)
+        return time.time() - last.checked_at >= wait
 
     async def _on_air_now(self) -> list[Radio]:
         """Stations playing one of the user's artists (or a rock icon) right now."""
@@ -1017,27 +1031,36 @@ class MetalUpYourAssProvider(MusicProvider):
 
     # ================================================================== verification
 
+    async def _last_probe(self, uuid: str) -> ProbeResult | None:
+        """Return the last result of a station, however old, from memory or the cache."""
+        last = self._probes.get(uuid)
+        if last is None and (data := await self._cache_get(f"probe_{uuid}")):
+            last = self._probes[uuid] = ProbeResult.from_dict(data)
+        return last
+
     async def _probe(self, station: dict[str, Any], fresh: bool = False) -> ProbeResult:
         """Probe a station's stream, or return the remembered result."""
         uuid = station["stationuuid"]
         self._stations[uuid] = station
-        if not fresh:
-            cached = self._probes.get(uuid)
-            if cached is None and (data := await self._cache_get(f"probe_{uuid}")):
-                cached = ProbeResult.from_dict(data)
-                self._probes[uuid] = cached
-            if cached is not None:
-                ttl = PROBE_OK_TTL if cached.ok else PROBE_FAIL_TTL
-                if time.time() - cached.checked_at < ttl:
-                    return cached
+        last = await self._last_probe(uuid)
+        if last is not None and not fresh:
+            ttl = PROBE_OK_TTL if last.ok else PROBE_FAIL_TTL
+            if time.time() - last.checked_at < ttl:
+                return last
         url = station.get("url_resolved") or station.get("url") or ""
         async with self._probe_slots:
             result = await probe_stream(
                 self.mass.http_session, url, MASS_USER_AGENT, hls=bool(station.get("hls"))
             )
+        if not result.ok:
+            # tries close together, such as a user pressing play again, count as one failure
+            failures = last.failures if last is not None and not last.ok else 0
+            again = last is not None and result.checked_at - last.checked_at < PROBE_FAIL_TTL
+            result.failures = failures if failures and again else failures + 1
         self._probes[uuid] = result
+        # failures stay cached past the longest wait, so that a restart keeps their count
         await self._cache_set(
-            f"probe_{uuid}", result.to_dict(), PROBE_OK_TTL if result.ok else PROBE_FAIL_TTL
+            f"probe_{uuid}", result.to_dict(), PROBE_OK_TTL if result.ok else 2 * SCAN_FAIL_MAX
         )
         return result
 

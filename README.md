@@ -18,7 +18,7 @@ down to rock and metal.
 | ✔ **Checked streams** | Every station in every list is probed first (MP3, AAC, Ogg, Opus, FLAC, HLS, M3U and PLS playlists, old `ICY 200 OK` servers). Results are remembered for 6 hours, failures for 45 minutes. |
 | 🤘 **Artist radios** | Stations that play one artist (Metallica, Iron Maiden, AC/DC...) are marked 🤘; those of artists in your library ⭐🤘 and come first. |
 | 📻 **Networks** | Broadcasters with many channels (RADIO BOB!, ROCK ANTENNE, 181.FM, SomaFM...) are grouped in one folder each. Networks whose channels are all down are hidden. |
-| 📡 **Your artists on air now** | Every 10 minutes it reads the song title of the 200 most played stations: a folder lists the stations playing your artists right now. |
+| 📡 **Your artists on air now** | Optional: every 10 minutes it reads the song title of the 200 most played stations, and a folder lists the stations playing your artists right now. |
 | 🎵 **Heard on air** | A song you hear on a station is looked up on your other music sources (Spotify, Tidal, local files...) and saved to a playlist. |
 | ♾️ **Keep the music going** | Similar verified stations are queued behind the one playing. When a station is down, its other entries are tried, then a similar station plays. |
 | 🎸 **Browse** | Right now (a mood for the time of day), 20 subgenres, 7 moods, like the last one you played, world tour, near you, your country, by country, most played, top voted, trending, played right now around the world, high quality. |
@@ -44,7 +44,9 @@ In Music Assistant: **Settings > Marketplace**, enable the community catalog, th
   directory asks its clients to) and to the radio stations themselves.
 - Requests to radio-browser.info, a free volunteer service, go through Music Assistant's throttler
   and are cached: the catalog for 12 hours, artist searches for a week.
-- The on-air check opens 200 streams for a moment every 10 minutes; turn it off in the settings.
+- The on-air check is off until you turn it on in the settings. It opens up to 200 streams for a
+  moment every 10 minutes; a station that does not answer is left alone for 45 minutes, then for
+  longer after each failure, up to a day.
 - Songs heard on air are searched with your own Music Assistant search; nothing leaves your server
   except those requests.
 

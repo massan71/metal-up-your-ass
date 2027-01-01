@@ -62,6 +62,7 @@ class ProbeResult:
     latency_ms: int | None = None  # time to the first audio bytes
     now_playing: str | None = None  # ICY StreamTitle heard during the probe
     checked_at: float = 0.0
+    failures: int = 0  # failed probes in a row, counted by the provider
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize for the cache."""
